@@ -1,0 +1,20 @@
+{
+  "format": "blasto-placement",
+  "version": 1,
+  "background": "NULL",
+  "background_colour": [24, 36, 66],
+  "draw_distance": 9000,
+  "underwater": {"colour": [0, 60, 90], "blend": "average"},
+  "starts": [
+    {"position": [0, -51, -1536], "yaw": 0},
+    {"position": [0, -51, -1536], "yaw": 0},
+    {"position": [0, -51, -1536], "yaw": 0}
+  ],
+  "placements": [
+    {"object": "PUSL", "script": "powerup", "position": [-2048, -800, 4352], "yaw": 0},
+    {"object": "PUHS", "script": "powerup", "position": [2816, -1400, 10240], "yaw": 0},
+    {"object": "PUEX", "script": "powerup", "position": [2816, -1400, 9216], "yaw": 0},
+    {"object": "SAVEPNT", "script": "savepnt", "position": [-1792, -120, 6400], "yaw": 2048},
+    {"object": "COP", "script": "COP", "position": [-2048, -700, 10496], "yaw": 2048, "parameters": {"5": 5}}
+  ]
+}

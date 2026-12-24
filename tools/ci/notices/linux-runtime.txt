@@ -1,0 +1,11 @@
+Compiler runtime in the Linux program
+=====================================
+
+BlastoPC is built with GCC, which links parts of its own runtime into it.
+
+- libgcc and libstdc++ (GCC, Free Software Foundation): GPL-3.0-or-later (../LICENSE.txt) with the GCC Runtime
+  Library Exception 3.1 (LICENSE-GCC-runtime-exception.txt), which permits distributing programs compiled with GCC
+  under terms of their own.
+
+The C library, the graphics driver and the libraries of the desktop (X11, Wayland, PipeWire, PulseAudio, ALSA) are the
+system's own; nothing of them is in this package.

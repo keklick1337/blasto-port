@@ -1,0 +1,11 @@
+Compiler runtime in the Windows program
+=======================================
+
+BlastoPC.exe is built with GCC for mingw-w64, which links parts of its own runtime into it.
+
+- libgcc and libstdc++ (GCC, Free Software Foundation): GPL-3.0-or-later (../LICENSE.txt) with the GCC Runtime
+  Library Exception 3.1 (LICENSE-GCC-runtime-exception.txt), which permits distributing programs compiled with GCC
+  under terms of their own.
+- mingw-w64 runtime (start-up code and import libraries, the mingw-w64 project): Zope Public License 2.1 and public
+  domain, with parts under other permissive licenses: LICENSE-MinGW-w64-runtime.txt.
+- winpthreads (the mingw-w64 project): MIT license and BSD 3-Clause license: LICENSE-winpthreads.txt.

@@ -1,0 +1,155 @@
+name: Build Android
+
+# The APKs (docs/BUILDING.md, "Android"): the program for each processor on a runner of its own (libs), then one job
+# that packs and signs them (apk), both through tools/android/build.sh. release.yml calls this for a tag.
+#
+# Secrets, all optional: ANDROID_KEYSTORE (base64), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# (when it is another one). Without them the APKs carry a debug key that is new on every runner: Android then refuses to
+# put one build over another.
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['docs/**', '**.md']
+  pull_request:
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      ANDROID_KEYSTORE: { required: false }
+      ANDROID_KEYSTORE_PASSWORD: { required: false }
+      ANDROID_KEY_ALIAS: { required: false }
+      ANDROID_KEY_PASSWORD: { required: false }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-android-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  NDK_VERSION: '28.2.13676358'
+
+jobs:
+  libs:
+    name: libs (${{ matrix.abi }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a, x86_64, x86]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ninja
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: The pinned NDK
+        run: |
+          sdkmanager --install "ndk;$NDK_VERSION"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >>"$GITHUB_ENV"
+
+      - name: Cache the sources of SDL3
+        uses: actions/cache@v4
+        with:
+          path: third_party/SDL3
+          key: sdl3-${{ hashFiles('tools/deps/fetch.sh') }}
+
+      - name: Build
+        env:
+          SH_ANDROID_STEP: libs
+          ABI: ${{ matrix.abi }}
+        run: tools/android/build.sh "$ABI"
+
+      # What names the lines in a crash report of this build.
+      - name: Symbols
+        env:
+          ABI: ${{ matrix.abi }}
+        run: tools/ci/android_symbols.sh .tmp/release/dist/symbols "$ABI"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-libs-${{ matrix.abi }}
+          path: |
+            android/app/build/sh/jniLibs/${{ matrix.abi }}
+            android/app/build/sh/deps-licenses/${{ matrix.abi }}
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: symbols-android-${{ matrix.abi }}
+          path: .tmp/release/dist/symbols/*.xz
+          include-hidden-files: true
+          if-no-files-found: error
+
+  apk:
+    needs: libs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: The platform
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+
+      # Gradle itself, pinned; android/settings.gradle pins the plugin.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.2'
+
+      # SDL's Java classes are part of its sources.
+      - name: Cache the sources of SDL3
+        uses: actions/cache@v4
+        with:
+          path: third_party/SDL3
+          key: sdl3-${{ hashFiles('tools/deps/fetch.sh') }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: android-libs-*
+          path: android/app/build/sh
+          merge-multiple: true
+
+      - name: Pack
+        env:
+          SH_ANDROID_STEP: package
+        run: |
+          if [ "$HAS_KEYSTORE" = true ]; then
+            tools/android/build.sh --release
+          else
+            echo "::notice::no ANDROID_KEYSTORE: the APKs are signed with a debug key"
+            tools/android/build.sh
+          fi
+
+      - name: Sign and look into them
+        env:
+          BL_ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          BL_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BL_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          BL_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: tools/ci/package_apks.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlastoPC-android
+          path: .tmp/release/dist/*.apk
+          include-hidden-files: true
+          if-no-files-found: error

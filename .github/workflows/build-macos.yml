@@ -1,0 +1,118 @@
+name: Build macOS
+
+# "Blasto PC.app" in a disk image, for Apple silicon and Intel, and the tar.gz it is made from. SDL3 is compiled in,
+# MoltenVK (the pinned release of Khronos) lies beside the program, everything else belongs to macOS. Both are built on
+# Apple silicon: Homebrew has no finished packages for Intel any more, and Rosetta runs the Intel tests.
+# release.yml calls this for a tag.
+#
+# Secrets, all optional: MACOS_CERTIFICATE_P12 (base64), MACOS_CERTIFICATE_PASSWORD, MACOS_SIGN_IDENTITY; to notarize
+# also MACOS_NOTARY_APPLE_ID, MACOS_NOTARY_TEAM_ID, MACOS_NOTARY_PASSWORD. Without them the app is signed ad hoc.
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['docs/**', '**.md']
+  pull_request:
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      MACOS_CERTIFICATE_P12: { required: false }
+      MACOS_CERTIFICATE_PASSWORD: { required: false }
+      MACOS_SIGN_IDENTITY: { required: false }
+      MACOS_NOTARY_APPLE_ID: { required: false }
+      MACOS_NOTARY_TEAM_ID: { required: false }
+      MACOS_NOTARY_PASSWORD: { required: false }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-macos-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  macos:
+    name: macos (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x86_64]
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      BL_MACOS_ARCH: ${{ matrix.arch }}
+      # The oldest macOS the package runs on; tools/ci/check_package.py holds it to that.
+      MACOSX_DEPLOYMENT_TARGET: '13.3'
+      HAS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE_P12 != '' }}
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Tools of the build only: no library of Homebrew gets into the program.
+      - name: Build tools
+        run: |
+          for tool in ninja glslang; do brew list "$tool" >/dev/null 2>&1 || brew install "$tool"; done
+          if [ "$BL_MACOS_ARCH" = x86_64 ]; then
+            arch -x86_64 /usr/bin/true || softwareupdate --install-rosetta --agree-to-license
+          fi
+
+      - name: Cache the sources of SDL3
+        uses: actions/cache@v4
+        with:
+          path: third_party/SDL3
+          key: sdl3-${{ hashFiles('tools/deps/fetch.sh') }}
+      - name: Cache MoltenVK
+        uses: actions/cache@v4
+        with:
+          path: third_party/deps/moltenvk
+          key: moltenvk-${{ hashFiles('tools/macos-deps/fetch.sh') }}
+
+      - name: Build, test and pack
+        run: tools/ci/build_release.sh macos
+
+      - name: The certificate of the signature
+        if: env.HAS_CERTIFICATE == 'true'
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(uuidgen)"
+          printf '%s' "$MACOS_CERTIFICATE_P12" | base64 --decode >"$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -P "$MACOS_CERTIFICATE_PASSWORD" \
+            -T /usr/bin/codesign -t cert -f pkcs12 -k "$keychain"
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+
+      - name: Disk image
+        env:
+          BL_MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          BL_NOTARY_APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+          BL_NOTARY_TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+          BL_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+        run: tools/ci/package_dmg.sh .tmp/release/dist/BlastoPC-*-macos-"$BL_MACOS_ARCH".tar.gz
+
+      - name: The app starts from the disk image
+        run: tools/ci/check_dmg.sh .tmp/release/dist/BlastoPC-*-macos-"$BL_MACOS_ARCH".dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlastoPC-macos-${{ matrix.arch }}
+          path: |
+            .tmp/release/dist/*.dmg
+            .tmp/release/dist/*.tar.gz
+          include-hidden-files: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: symbols-macos-${{ matrix.arch }}
+          path: .tmp/release/dist/symbols/*.xz
+          include-hidden-files: true
+          if-no-files-found: error

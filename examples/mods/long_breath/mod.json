@@ -1,0 +1,8 @@
+{
+  "id": "long_breath",
+  "name": "Long breath",
+  "version": "1.0.0",
+  "description": "Under water the air lasts three times as long. GAMEPLAY CHANGE.",
+  "gameplay": true,
+  "scripts": true
+}

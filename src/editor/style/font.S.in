@@ -1,0 +1,24 @@
+/* Inter Regular as data of the program (style.cpp). Written by src/editor/style/CMakeLists.txt. */
+#if defined(__APPLE__)
+#define SYMBOL(name) _##name
+    .const_data
+#elif defined(_WIN32) && !defined(__x86_64__)
+#define SYMBOL(name) _##name
+    .section .rdata, "dr"
+#elif defined(_WIN32)
+#define SYMBOL(name) name
+    .section .rdata, "dr"
+#else
+#define SYMBOL(name) name
+    .section .rodata
+#endif
+    .balign 16
+    .globl SYMBOL(bl_font_inter)
+    .globl SYMBOL(bl_font_inter_end)
+SYMBOL(bl_font_inter):
+    .incbin "@BL_FONT_INTER@"
+SYMBOL(bl_font_inter_end):
+    .byte 0
+#if defined(__linux__) && defined(__ELF__)
+    .section .note.GNU-stack, "", %progbits
+#endif

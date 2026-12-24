@@ -1,0 +1,10 @@
+Example mods for Blasto PC. Unpack the archive into the folder of the program (or of its settings and saved games), then
+switch them on in the game: OPTIONS, PC SETUP, MODS.
+
+  hazard_stripes   a picture replaced by its path: black and yellow stripes on the arches of the first hall
+  long_breath      a script of the disc replaced by another: under water the air lasts three times as long
+  training_yard    a level made from nothing, as a glTF file: start the game with --level YARD, or type `level YARD` in
+                   the console
+
+They were made for this project and hold nothing of the game. GPL-3.0-or-later, like the program.
+https://www.gnu.org/licenses/gpl-3.0.txt

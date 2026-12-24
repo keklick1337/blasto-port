@@ -1,0 +1,97 @@
+// The state of one player and his camera that the original kept in global variables of actor.c and pad.c: one entry per
+// field, for the declaration, the snapshots and the comparison with the original.
+//
+//   BL_BODY(address in BLASTO.EXE, C++ type, name, "meaning")
+//
+// The includer defines BL_BODY; it is undefined at the end.
+
+// ---- Movement ----
+BL_BODY(0x800CCCD0, s32, previous_movement_mode, "movement mode of the last frame; -1 = set the animations up again")
+BL_BODY(0x800CCCD4, s32, swim_frames, "frames under water; from 61 on the camera looks along the diver")
+BL_BODY(0x800CCCD8, s32, can_act, "1 = stands idle: may turn on the spot, hit and hold the gun with the upper body only")
+BL_BODY(0x800CCCDC, s32, walking, "1 = R1 held or the stick pushed only a little")
+BL_BODY(0x800CCCE0, s32, previous_anim, "animation of the last frame")
+BL_BODY(0x800CCCE4, s32, quicksand_depth, "distance of the floor below the head while sinking, 0 = no quicksand; the collision writes it")
+BL_BODY(0x800CCCEC, s32, hazard, "HazardType touched this frame; the collision writes it too")
+BL_BODY(0x800CCCF0, s32, burning_frames, "goes on burning for this time after leaving the fire")
+BL_BODY(0x800CCCF4, s32, airborne, "1 = jump, fall or hanging: no control by the ground, the ledge probe works")
+BL_BODY(0x800CCCF8, s32, takeoff_yaw, "wanted yaw when the feet last touched the ground")
+BL_BODY(0x800CCCFC, s32, takeoff_speed, "speed when the feet last touched the ground: limits steering in the air")
+BL_BODY(0x800CCD00, s32, fall_start_y, "height where the fall began, for the damage")
+BL_BODY(0x800CCD04, s32, jetpack_wanted, "1 = cross was pressed again in the air: the jetpack starts")
+BL_BODY(0x800CCD10, s32, off_ground_frames, "frames without floor below before the fall animation starts")
+BL_BODY(0x800CCD14, s32, in_air, "1 = no floor contact this frame")
+BL_BODY(0x800CCD34, s32, wanted_yaw, "direction the player steers to; the camera follows it")
+BL_BODY(0x800CCD38, s32, aim_yaw, "direction of the upper body: follows wanted_yaw at once, the feet more slowly")
+BL_BODY(0x800CCD3C, s32, previous_aim_yaw, "aim_yaw of the last frame, while turning on the spot")
+BL_BODY(0x800CCD40, s32, steady_aim_frames, "frames without a change of aim_yaw; after 30 the feet follow")
+BL_BODY(0x800CCD44, s32, turning_feet, "1 = the feet step round to the wanted yaw")
+BL_BODY(0x800CCD4C, s32, lost_ledge_anim, "shuffle animation that ran when the ledge ended, -1 = none: that way is closed")
+BL_BODY(0x800CCD98, s32, push_frames, "frames the push against a wall goes on without contact")
+BL_BODY(0x800CCDAC, s32, lost_ledge_frames, "frames hanging without a ledge")
+BL_BODY(0x800CCDB8, s32, ledge_turn_frames, "frames left to turn to the wall while hanging")
+BL_BODY(0x800CDA7C, s32, level_start_fall, "1 until the first landing in the level: no damage by falling")
+BL_BODY(0x800CDA80, s32, swim_turn_frames, "frames in which down + cross makes the diver turn round")
+BL_BODY(0x800CDA84, s32, push_yaw, "yaw of the wall being pushed")
+BL_BODY(0x800CDC8C, s32, edge_guard_active, "1 = the player is stopped at edges")
+BL_BODY(0x800CDC78, s32, respawn_height, "height to come back at with the jetpack or after quicksand, 0FFFFFFF = none")
+BL_BODY(0x800CDDDC, s16, dodge_speed, "sideways speed of the dodge while swimming and flying")
+BL_BODY(0x800CDEE8, s16, dodge_state, "flying: > 0 dodging left, < 0 right; counts down to 1")
+BL_BODY(0x800CDE78, s32, gravity_start_frame, "after a respawn the player hovers until this frame or until he touches ground")
+BL_BODY(0x801FC408, s32, flight_direction, "jetpack: pitch of the stick, 0x800 level, less = forward")
+
+BL_BODY(0x801F4210, Vec3i, ground_normal, "normal of the ground touched last, turned with the actor it belongs to")
+BL_BODY(0x801F4868, Vec3i, floor_normal, "the same for the floor below")
+BL_BODY(0x801F4108, Vec3i, ledge_normal, "the same for the ledge")
+
+// ---- Use of switches and doors ----
+BL_BODY(0x800CCD18, s32, used_triangle, "triangle the player is using, 0 = none")
+BL_BODY(0x800CCD20, s32, used_cell_x, "its cell")
+BL_BODY(0x800CCD24, s32, used_cell_z, "its cell")
+
+// ---- Idle ----
+BL_BODY(0x800CCD2C, s32, idle_variation, "idle performance to play next")
+BL_BODY(0x800CCD30, s32, idle_frames, "end reached this often since the player last did something")
+
+// ---- Damage and death ----
+BL_BODY(0x800CCCCC, s32, hazard_voice_timer, "frames until the next cry while burning")
+BL_BODY(0x800CCD08, s32, death, "0 alive, else animation set << 8 | animation of the running death (byte, >= 80 waiting)")
+BL_BODY(0x800CCD48, s32, frames_since_hurt, "since the hurt animation began")
+BL_BODY(0x800CCD74, s32, death_delay, "negative: frames until a death without animation ends the life")
+BL_BODY(0x800CDA70, s32, death_frames_left, "until the death ends whatever the animation does")
+BL_BODY(0x800CD00C, s32, exit_reason, "why the life or the level ends, while the curtain falls; 0 = it does not")
+BL_BODY(0x800CDA88, s32, water_before_death, "height of the water surface before it was moved for the death in the mud")
+
+// ---- Steps ----
+BL_BODY(0x800CCDD0, s32, last_step_frame, "animation frame when a step or a sound of an animation was looked for last")
+BL_BODY(0x800CCDD4, s32, last_step, "which one")
+
+// ---- Buttons ----
+BL_BODY(0x800CDE80, s32, held, "buttons of this frame as the player's own code sees them: 0 while locked, used ones are taken out")
+BL_BODY(0x800CDC08, s32, held_before, "held of the last frame")
+BL_BODY(0x800CDAA0, s32, was_paused, "game was paused in the last frame")
+BL_BODY(0x800CDAA4, s32, buttons_at_pause, "buttons held when the menu opened")
+
+BL_BODY(0x800100B2, s16, invert_pitch, "1 = option: up and down are swapped while swimming and flying")
+
+// ---- Camera ----
+BL_BODY(0x800CCD58, s32, saved_camera_mode, "mode to go back to after looking around")
+BL_BODY(0x800CCD80, s32, camera_wall_before, "wall the camera touched two updates ago")
+BL_BODY(0x800CCD84, s32, camera_wall, "wall the camera touched in the last update")
+BL_BODY(0x800CCCC8, s32, camera_shake, "strength of the earthquake: moves the eye up and down, halves every other frame")
+BL_BODY(0x800CDA76, s16, camera_last_yaw, "wanted yaw of the camera in the last update")
+BL_BODY(0x800CDFF8, Vec3i, camera_last_focus, "focus in the last update")
+BL_BODY(0x800D4168, Vec3i, camera_focus, "point the camera looks at")
+BL_BODY(0x800BFDA4, Vec3i, camera_freeze, "frames the focus stays still: x sideways, y in height")
+BL_BODY(0x800CDD40, Vec3s, camera_wanted_rot, "rotation of the view before smoothing")
+BL_BODY(0x800CDD58, Vec3s, camera_wanted_arm_rot, "rotation of the arm from the focus to the eye before smoothing")
+BL_BODY(0x801F20A0, Vec3i, camera_wanted_offset, "offset from the focus before smoothing: height in y, distance in z")
+BL_BODY(0x801F44A0, s32, camera_follow_factor, "part of the way sideways per frame, /4096")
+BL_BODY(0x801F44A4, s32, camera_lift_factor, "part of the way up and down")
+BL_BODY(0x801F4660, s32, camera_offset_factor, "part of the way of the offset")
+BL_BODY(0x801F72F0, s32, camera_turn_factor, "part of the way of the view's rotation")
+BL_BODY(0x801F8600, s32, camera_arm_factor, "part of the way of the arm's rotation")
+BL_BODY(0x801FB4F8, Vec3i, camera_locked_view, "fixed view of camera mode 7: pitch, yaw behind the player, roll")
+BL_BODY(0x801FB504, s32, camera_locked_distance, "distance of camera mode 7")
+
+#undef BL_BODY

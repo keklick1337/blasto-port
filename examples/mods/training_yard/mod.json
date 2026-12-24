@@ -1,0 +1,7 @@
+{
+  "id": "training_yard",
+  "name": "Training yard",
+  "version": "1.0.0",
+  "description": "A new level: a yard with a channel, a lift and a guarded exit. In the console: level YARD",
+  "scripts": true
+}

@@ -1,0 +1,4 @@
+Mods go here, each in a folder or a .zip of its own. They are switched on and off in the game under
+OPTIONS, PC SETUP, MODS. docs/SCRIPTING.md says how to write one.
+
+Моды кладутся сюда, каждый в своей папке или в .zip. Включаются в игре: OPTIONS, PC SETUP, MODS.

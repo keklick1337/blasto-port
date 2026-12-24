@@ -1,0 +1,29 @@
+name: Checks
+
+# What needs neither a build nor a disc image: no file of the game in the repository, versions and links agree, scripts
+# and workflows can be read. The checks that need a disc stay with tools/check.sh, on the machine of a developer: there
+# is never a disc image or anything made of one in these workflows.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: No game data, versions and links agree
+        run: python3 -I tools/ci/check_tree.py
+      # shellcheck belongs to the runner's image.
+      - name: Scripts and workflows
+        run: tools/ci/check_scripts.sh

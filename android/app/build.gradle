@@ -1,0 +1,87 @@
+// The APK: SDL's Java classes (from the pinned source of tools/deps/fetch.sh), the activity of this project, and what
+// tools/android/build.sh stages into build/sh/: the native libraries of every ABI (jniLibs/), the program's own files
+// (assets/base.zip) and the launcher icon (res/).
+plugins {
+    id 'com.android.application'
+}
+
+def root = rootProject.file('..')
+def stage = layout.buildDirectory.dir('sh').get().asFile
+def sdlJava = new File(root, 'third_party/SDL3/android-project/app/src/main/java')
+
+// 1.2.3-rc.4 becomes 1020304, the finished 1.2.3 becomes 1020399: later than all that led to it.
+def version = new File(root, 'VERSION').text.trim()
+def numbers = version.tokenize('-')[0].tokenize('.').collect { it as int }
+def candidate = version.contains('-') ? ((version =~ /(\d+)$/).find() ? (version =~ /(\d+)$/)[0][1] as int : 0) : 99
+
+android {
+    namespace = 'io.github.keklick1337.blastopc'
+    compileSdk = 36
+    ndkVersion = '28.2.13676358'
+
+    defaultConfig {
+        applicationId = 'io.github.keklick1337.blastopc'
+        // Android 10: every 64-bit device that came with it has Vulkan 1.1.
+        minSdk = 29
+        targetSdk = 35
+        versionCode = (numbers[0] * 10000 + numbers[1] * 100 + numbers[2]) * 100 + candidate
+        versionName = version
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs += [sdlJava]
+            jniLibs.srcDirs = [new File(stage, 'jniLibs')]
+            assets.srcDirs = [new File(stage, 'assets')]
+            res.srcDirs += [new File(stage, 'res')]
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    androidResources {
+        noCompress += 'zip'
+    }
+
+    // One APK for each ABI that is staged, and the universal one with all of them.
+    splits {
+        abi {
+            def staged = new File(stage, 'jniLibs').listFiles()?.findAll { it.isDirectory() }*.name ?: []
+            enable = !staged.isEmpty()
+            reset()
+            include(*staged)
+            universalApk = true
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false  // loaded from the APK in place
+        }
+    }
+
+    lint {
+        abortOnError = false
+    }
+}
+
+tasks.register('checkStagedFiles') {
+    doLast {
+        if (!sdlJava.isDirectory()) {
+            throw new GradleException("no SDL3 sources in ${sdlJava}: run tools/android/build.sh")
+        }
+        if (!new File(stage, 'assets/base.zip').isFile() || !new File(stage, 'jniLibs').isDirectory()) {
+            throw new GradleException("nothing staged in ${stage}: run tools/android/build.sh")
+        }
+    }
+}
+preBuild.dependsOn checkStagedFiles

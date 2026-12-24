@@ -1,0 +1,90 @@
+name: Release
+
+# A pushed tag v<VERSION> builds the packages of every system and publishes them with checksums, the symbols for crash
+# reports and what CHANGELOG.md says about the version. When one build fails, nothing is published. The packages hold the
+# program, its own files and the licenses; the player's disc image is read at the first start.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag is the version of the VERSION file
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          tools/ci/release.sh check "$TAG"
+          python3 -I tools/ci/check_tree.py
+
+  linux:
+    needs: version
+    uses: ./.github/workflows/build-linux.yml
+
+  windows:
+    needs: version
+    uses: ./.github/workflows/build-windows.yml
+
+  macos:
+    needs: version
+    uses: ./.github/workflows/build-macos.yml
+    secrets:
+      MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+      MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+      MACOS_NOTARY_APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+      MACOS_NOTARY_TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+      MACOS_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+
+  android:
+    needs: version
+    uses: ./.github/workflows/build-android.yml
+    secrets:
+      ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+  mods:
+    needs: version
+    uses: ./.github/workflows/example-mods.yml
+
+  publish:
+    needs: [linux, windows, macos, android, mods]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: BlastoPC-*
+          path: dist
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: symbols-*
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums and text
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          tools/ci/release.sh prepare "$TAG" dist
+          cat dist/SHA256SUMS dist.notes.md
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/* --title "Blasto PC ${TAG#v}" --notes-file dist.notes.md --verify-tag --latest

@@ -1,0 +1,9 @@
+add_library(sh_mods STATIC semver.cpp manifest.cpp load_order.cpp registry.cpp mods.cpp mods_admin.cpp json_merge.cpp
+    data_merge.cpp data_reload.cpp mod_import.cpp)
+target_link_libraries(sh_mods PUBLIC sh_common sh_engine_version PRIVATE sh_miniz)
+target_compile_options(sh_mods PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Wextra;-Wpedantic>)
+
+# The `mods` console command (mods_console.h), apart so sh_mods does not need the console.
+add_library(sh_mods_console STATIC mods_console.cpp)
+target_link_libraries(sh_mods_console PUBLIC sh_mods sh_console)
+target_compile_options(sh_mods_console PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Wextra;-Wpedantic>)

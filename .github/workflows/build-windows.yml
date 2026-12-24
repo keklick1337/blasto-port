@@ -1,0 +1,56 @@
+name: Build Windows
+
+# The package for Windows x64, cross compiled with MinGW-w64 in the container of tools/ci/windows (Debian trixie, GCC
+# 14); its tests and the finished package run under wine. release.yml calls this for a tag. The same by hand:
+# tools/ci/local_ci.sh windows
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['docs/**', '**.md']
+  pull_request:
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  windows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cache the sources of SDL3
+        uses: actions/cache@v4
+        with:
+          path: third_party/SDL3
+          key: sdl3-${{ hashFiles('tools/deps/fetch.sh') }}
+
+      - name: Build system
+        run: docker build -t build-system tools/ci/windows
+
+      - name: Build, test and pack
+        run: |
+          docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" \
+            build-system tools/ci/build_release.sh windows
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlastoPC-windows-x86_64
+          path: .tmp/release/dist/*.zip
+          include-hidden-files: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: symbols-windows-x86_64
+          path: .tmp/release/dist/symbols/*.xz
+          include-hidden-files: true
+          if-no-files-found: error

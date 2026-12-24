@@ -1,0 +1,66 @@
+/* The engine's fonts as data of the program (render/text/font.h). Written by src/render/text/CMakeLists.txt. */
+#if defined(__APPLE__)
+#define SYMBOL(name) _##name
+    .const_data
+#elif defined(_WIN32) && !defined(__x86_64__)
+#define SYMBOL(name) _##name
+    .section .rdata, "dr"
+#elif defined(_WIN32)
+#define SYMBOL(name) name
+    .section .rdata, "dr"
+#else
+#define SYMBOL(name) name
+    .section .rodata
+#endif
+    .balign 16
+    .globl SYMBOL(sh_font_ui)
+    .globl SYMBOL(sh_font_ui_end)
+SYMBOL(sh_font_ui):
+    .incbin "@SH_FONT_UI@"
+SYMBOL(sh_font_ui_end):
+    .byte 0
+    .balign 16
+    .globl SYMBOL(sh_font_mono)
+    .globl SYMBOL(sh_font_mono_end)
+SYMBOL(sh_font_mono):
+    .incbin "@SH_FONT_MONO@"
+SYMBOL(sh_font_mono_end):
+    .byte 0
+    .balign 16
+    .globl SYMBOL(sh_font_ar)
+    .globl SYMBOL(sh_font_ar_end)
+SYMBOL(sh_font_ar):
+    .incbin "@SH_FONT_LANGUAGES@/ar.ttf"
+SYMBOL(sh_font_ar_end):
+    .byte 0
+    .balign 16
+    .globl SYMBOL(sh_font_ja)
+    .globl SYMBOL(sh_font_ja_end)
+SYMBOL(sh_font_ja):
+    .incbin "@SH_FONT_LANGUAGES@/ja.otf"
+SYMBOL(sh_font_ja_end):
+    .byte 0
+    .balign 16
+    .globl SYMBOL(sh_font_ko)
+    .globl SYMBOL(sh_font_ko_end)
+SYMBOL(sh_font_ko):
+    .incbin "@SH_FONT_LANGUAGES@/ko.otf"
+SYMBOL(sh_font_ko_end):
+    .byte 0
+    .balign 16
+    .globl SYMBOL(sh_font_zh)
+    .globl SYMBOL(sh_font_zh_end)
+SYMBOL(sh_font_zh):
+    .incbin "@SH_FONT_LANGUAGES@/zh.otf"
+SYMBOL(sh_font_zh_end):
+    .byte 0
+    .balign 16
+    .globl SYMBOL(sh_font_zh_hant)
+    .globl SYMBOL(sh_font_zh_hant_end)
+SYMBOL(sh_font_zh_hant):
+    .incbin "@SH_FONT_LANGUAGES@/zh-Hant.otf"
+SYMBOL(sh_font_zh_hant_end):
+    .byte 0
+#if defined(__linux__) && defined(__ELF__)
+    .section .note.GNU-stack, "", %progbits
+#endif

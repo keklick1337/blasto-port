@@ -1,0 +1,12 @@
+# The way out of the whole program: a step that never ends is cut off.
+if(NOT WIN32)
+    add_executable(test_exit exit_test.cpp ../framework/main.cpp)
+    target_compile_features(test_exit PRIVATE cxx_std_20)
+    target_include_directories(test_exit PRIVATE "${PROJECT_SOURCE_DIR}/tests/framework")
+    target_compile_definitions(test_exit PRIVATE "BL_PROGRAM=\"$<TARGET_FILE:BlastoPC>\"")
+    find_package(Threads REQUIRED)
+    target_link_libraries(test_exit PRIVATE Threads::Threads)
+    target_compile_options(test_exit PRIVATE -Wall -Wextra)
+    add_dependencies(test_exit BlastoPC)
+    add_test(NAME exit COMMAND test_exit)
+endif()

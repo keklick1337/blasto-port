@@ -1,0 +1,7 @@
+{
+  "id": "hazard_stripes",
+  "name": "Hazard stripes",
+  "version": "1.0.0",
+  "description": "The arches of the first hall (SPORT1) get black and yellow stripes, in 128 x 128 pixels.",
+  "requires_restart": false
+}

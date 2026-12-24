@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Blasto PC
+GenericName=Action game
+GenericName[ru]=Экшен
+Comment=Play Blasto from your own disc image on a modern engine
+Comment[ru]=Blasto с вашего образа диска на современном движке
+Exec=@EXEC@
+TryExec=@TRYEXEC@
+Path=@PATH@
+Icon=blasto-pc
+Terminal=false
+Categories=Game;ActionGame;
+Keywords=blasto;action;shooter;
+StartupNotify=true
+StartupWMClass=blasto-pc

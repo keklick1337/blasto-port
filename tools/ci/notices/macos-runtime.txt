@@ -1,0 +1,9 @@
+Compiler runtime in the macOS program
+=====================================
+
+BlastoPC is built with Apple's Clang. The C and C++ libraries, OpenGL and Metal are the system's own; nothing of them is
+in this package.
+
+- compiler-rt (the LLVM project): small helper functions the compiler links into a program; Apache License 2.0 with the
+  LLVM exception, which permits distributing them inside compiled programs without further conditions.
+- libMoltenVK.dylib (the Khronos Group), Vulkan over Metal: Apache License 2.0, LICENSE-MoltenVK.txt.
